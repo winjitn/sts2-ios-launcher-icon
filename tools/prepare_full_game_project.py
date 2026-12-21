@@ -102,7 +102,7 @@ def prepare(steam: Path, harmony: Path) -> None:
     verify_native(ROOT / "vendor/fmod/2.03.06", "2.03.06")
     verify_native(ROOT / "vendor/spine/4.2-godot4.5.1", "4.2")
     native_changes = stage_native_extensions()
-    (HOST / "icon.png").write_bytes(placeholder_icon())
+    (HOST / "icon.png").write_bytes((ROOT / "tools" / "custom_icon.png").read_bytes())
     staged = HOST / "staged"
     staged.mkdir(exist_ok=True)
     hashes = {"steamKit": {}, "harmony": {}}
