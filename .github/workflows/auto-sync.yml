@@ -1,0 +1,68 @@
+name: Auto Sync and Build
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN }}
+
+      - name: Sync latest upstream release
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          tag=$(curl -fsSL --retry 3 \
+            https://api.github.com/repos/MikeMikerson/sts2-ios-launcher-public/releases/latest \
+            | jq -er '.tag_name')
+
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+
+          existing=$(git ls-remote --tags origin "refs/tags/$tag")
+
+          if [[ -n "$existing" ]]; then
+            echo "$tag already exists. Nothing to do."
+            exit 0
+          fi
+
+          icon_hash=$(git hash-object tools/custom_icon.png)
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git fetch --no-tags \
+            https://github.com/MikeMikerson/sts2-ios-launcher-public.git \
+            "refs/tags/$tag"
+
+          git merge --no-edit FETCH_HEAD
+
+          # Confirm custom icon is unchanged
+          test "$(git hash-object tools/custom_icon.png)" = "$icon_hash"
+
+          # Confirm custom icon integration still exists
+          grep -Fq '(ROOT / "tools" / "custom_icon.png").read_bytes()' \
+            tools/prepare_full_game_project.py
+
+          version=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' \
+            src/STS2Mobile.FullGame/project.godot)
+
+          test "v$version" = "$tag"
+
+          git tag "$tag"
+          git push --atomic origin HEAD:refs/heads/main "refs/tags/$tag"
