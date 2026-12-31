@@ -21,6 +21,7 @@ public partial class Launcher
         _view.StartInPortraitSelected += startInPortrait => UpdateGraphics(s => SettingsScreen.WithStartInPortrait(s, startInPortrait));
         _view.ScreenFitSelected += fit => UpdateGraphics(s => s with { ScreenFit = fit });
         _view.HapticsToggled += () => UpdateGraphics(s => s with { HapticsEnabled = !s.HapticsEnabled });
+        _view.SoundInSilentModeToggled += () => UpdateGraphics(s => s with { SoundInSilentMode = !s.SoundInSilentMode });
         _view.BatteryPresetSelected += index => UpdateGraphics(s => SettingsScreen.WithBatteryPresetIndex(s, index));
         _view.RenderResolutionSelected += index => UpdateGraphics(s => SettingsScreen.WithResolutionIndex(s, index));
         _view.LowerIdleFrameRateToggled += () => UpdateGraphics(s => s with { LowerIdleFrameRate = !s.LowerIdleFrameRate });
@@ -31,7 +32,7 @@ public partial class Launcher
     {
         LeaveSubScreens();
         LauncherAppearanceMode appearance = LauncherTheme.SavedMode;
-        PhoneGraphicsSettings graphics = PhoneGraphicsSettings.Load(GraphicsSettingsPath);
+        PhoneGraphicsSettings graphics = PhoneGraphicsSettings.Load(GraphicsSettingsPath, DevicePower.IsPad());
         double appliedFactor = DevicePower.RenderScale();
         _view.ShowSettings(appearance, graphics, appliedFactor, preserveScroll);
     }
@@ -60,13 +61,14 @@ public partial class Launcher
     private void UpdateGraphics(Func<PhoneGraphicsSettings, PhoneGraphicsSettings> change)
     {
         int scroll = _view.ScrollPosition;
-        PhoneGraphicsSettings current = PhoneGraphicsSettings.Load(GraphicsSettingsPath);
+        PhoneGraphicsSettings current = PhoneGraphicsSettings.Load(GraphicsSettingsPath, DevicePower.IsPad());
         PhoneGraphicsSettings next = change(current);
         if (next == current) return;
         try
         {
             next.Save(GraphicsSettingsPath);
             SafeAreaCanvas.SetScreenFit(next.ScreenFit);
+            DeviceAudio.SetSoundInSilentMode(next.SoundInSilentMode);
             _view.SetNotice(null);
             GD.Print("Launcher settings saved: ", next.Describe(DevicePower.RenderScale()));
         }

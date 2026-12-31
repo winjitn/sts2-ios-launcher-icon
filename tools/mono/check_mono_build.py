@@ -307,11 +307,11 @@ def loaded_bytes_hash(data) -> str:
         return hashlib.sha256(loaded).hexdigest()
 
 
-# native/voice_audio.mm's functions, which the host finds by name in the app (STS2Mobile.Platform/VoiceAudio.cs).
+# native/voice_audio.mm's functions, which the host finds by name in the app (STS2Mobile.Platform/VoiceAudio.cs and DeviceAudio.cs).
 VOICE_FUNCTIONS = (
     "sts2_voice_capture_state", "sts2_voice_request_permission", "sts2_voice_start_capture", "sts2_voice_stop_capture",
     "sts2_voice_capture_status", "sts2_voice_read", "sts2_voice_queued", "sts2_voice_play", "sts2_voice_stop_output",
-    "sts2_voice_route", "sts2_voice_last_error",
+    "sts2_voice_route", "sts2_voice_last_error", "sts2_audio_sound_in_silent_mode",
 )
 
 
@@ -331,7 +331,7 @@ WATCH_FUNCTIONS = (
     "sts2_orientation_set", "sts2_screen_fit_set", "sts2_defer_edges_set",
     "sts2_screen_side_inset", "sts2_screen_top_inset", "sts2_screen_short_edge_points",
     "sts2_safe_area_state",
-    "sts2_haptic_impact", "sts2_haptic_notify",
+    "sts2_haptics_supported", "sts2_haptic_impact", "sts2_haptic_notify", "sts2_device_is_pad",
     "sts2_appearance_system_is_dark", "sts2_appearance_set_override", "sts2_appearance_override",
     "sts2_mod_import_pick", "sts2_mod_import_poll", "sts2_mod_import_poll_incoming", "sts2_share_file",
 )

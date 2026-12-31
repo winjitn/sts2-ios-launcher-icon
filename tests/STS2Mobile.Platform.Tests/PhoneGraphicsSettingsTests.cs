@@ -147,6 +147,24 @@ public sealed class PhoneGraphicsSettingsTests : IDisposable
     }
 
     [Fact]
+    public void SoundInSilentModeRoundTripsAndDefaultsOffForLegacyFiles()
+    {
+        Assert.False(Defaults.SoundInSilentMode);
+        var audible = Defaults with { SoundInSilentMode = true };
+        Assert.Equal(BatteryPreset.Maximum, audible.Preset);
+        Assert.True(audible.WithPreset(BatteryPreset.Balanced).SoundInSilentMode);
+        audible.Save(SettingsFile);
+        Assert.Equal(audible, PhoneGraphicsSettings.Load(SettingsFile));
+        Assert.True(JsonDocument.Parse(File.ReadAllText(SettingsFile)).RootElement.GetProperty("soundInSilentMode").GetBoolean());
+
+        File.WriteAllText(SettingsFile, "{\"resolution\":\"low\"}");
+        Assert.False(PhoneGraphicsSettings.Load(SettingsFile).SoundInSilentMode);
+
+        File.WriteAllText(SettingsFile, "{\"resolution\":\"low\",\"soundInSilentMode\":\"on\"}");
+        Assert.False(PhoneGraphicsSettings.Load(SettingsFile).SoundInSilentMode);
+    }
+
+    [Fact]
     public void GameStartReloadsLauncherSettingsWhenMsaaAlreadyCleared()
     {
         var initial = Defaults with { MsaaCleared = true };
@@ -211,5 +229,20 @@ public sealed class PhoneGraphicsSettingsTests : IDisposable
         Assert.True(File.Exists(SettingsFile));
         Assert.Equal(expected, effective);
         Assert.Equal(expected, PhoneGraphicsSettings.Load(SettingsFile));
+    }
+
+    [Fact]
+    public void PadDefaultsKeepFullResolutionAndCoolDown()
+    {
+        Assert.Equal(PhoneGraphicsSettings.DefaultPad, PhoneGraphicsSettings.Load(SettingsFile, isPad: true));
+        Assert.Equal(RenderResolution.Full, PhoneGraphicsSettings.DefaultPad.Resolution);
+        Assert.Equal(1, PhoneGraphicsSettings.DefaultPad.ResolutionFactor);
+        Assert.True(PhoneGraphicsSettings.DefaultPad.CoolDownWhenHot);
+        Assert.False(PhoneGraphicsSettings.DefaultPad.HapticsEnabled);
+
+        int msaaClears = 0;
+        var effective = PhoneGraphicsSettings.PrepareForGameStart(SettingsFile, () => msaaClears++, isPad: true);
+        Assert.Equal(1, msaaClears);
+        Assert.Equal(PhoneGraphicsSettings.DefaultPad with { MsaaCleared = true }, effective);
     }
 }
